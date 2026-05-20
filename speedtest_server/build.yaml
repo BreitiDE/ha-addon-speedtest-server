@@ -1,0 +1,14 @@
+---
+# Tells the Home Assistant builder which base image to use per architecture.
+# We use the official alpine-base images and install python3 in the Dockerfile.
+build_from:
+  aarch64: ghcr.io/hassio-addons/base:14.3.2
+  amd64: ghcr.io/hassio-addons/base:14.3.2
+  armhf: ghcr.io/hassio-addons/base:14.3.2
+  armv7: ghcr.io/hassio-addons/base:14.3.2
+  i386: ghcr.io/hassio-addons/base:14.3.2
+labels:
+  org.opencontainers.image.title: "Speedtest Server"
+  org.opencontainers.image.description: "Self-hosted HTTP speedtest server for Home Assistant."
+  org.opencontainers.image.source: "https://github.com/BreitiDE/ha-addon-speedtest-server"
+  org.opencontainers.image.licenses: "MIT"
