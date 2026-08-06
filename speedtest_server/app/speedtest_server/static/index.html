@@ -1,820 +1,600 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-    <head>
-        <meta charset="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>HA LAN Speedtest</title>
-        <style>
-            :root {
-                --bg: #0f172a;
-                --panel: #1e293b;
-                --panel2: #334155;
-                --fg: #f1f5f9;
-                --muted: #94a3b8;
-                --accent: #38bdf8;
-                --accent2: #22d3ee;
-                --dl: #4ade80;
-                --ul: #f472b6;
-                --bad: #f87171;
-            }
-            * {
-                box-sizing: border-box;
-            }
-            html,
-            body {
-                margin: 0;
-                padding: 0;
-                font-family:
-                    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-                    sans-serif;
-                background: var(--bg);
-                color: var(--fg);
-                min-height: 100vh;
-            }
-            body {
-                display: flex;
-                justify-content: center;
-                padding: 32px 16px;
-            }
-            .wrap {
-                max-width: 880px;
-                width: 100%;
-            }
-            h1 {
-                margin: 0 0 8px;
-                font-size: 28px;
-                letter-spacing: 0.5px;
-            }
-            h2 {
-                margin: 0 0 12px;
-                font-size: 13px;
-                color: var(--muted);
-                font-weight: 600;
-                text-transform: uppercase;
-                letter-spacing: 1.5px;
-            }
-            .sub {
-                margin: 0 0 24px;
-                color: var(--muted);
-                font-size: 14px;
-            }
-            .card {
-                background: var(--panel);
-                border-radius: 12px;
-                padding: 20px;
-                margin-bottom: 16px;
-                box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
-            }
-            .row {
-                display: flex;
-                flex-wrap: wrap;
-                gap: 12px;
-                align-items: center;
-            }
-            .sizes {
-                display: flex;
-                gap: 8px;
-                flex-wrap: wrap;
-                margin-bottom: 16px;
-            }
-            .size-btn {
-                background: var(--panel2);
-                border: 2px solid transparent;
-                color: var(--fg);
-                padding: 10px 18px;
-                border-radius: 8px;
-                font-size: 15px;
-                cursor: pointer;
-                transition: all 0.15s;
-            }
-            .size-btn:hover {
-                background: #475569;
-            }
-            .size-btn.active {
-                border-color: var(--accent);
-                background: rgba(56, 189, 248, 0.15);
-            }
-            .start {
-                flex: 1;
-                background: linear-gradient(
-                    135deg,
-                    var(--accent),
-                    var(--accent2)
-                );
-                color: #0f172a;
-                border: none;
-                padding: 14px 20px;
-                border-radius: 10px;
-                font-size: 16px;
-                font-weight: 700;
-                cursor: pointer;
-                transition:
-                    transform 0.1s,
-                    opacity 0.2s;
-            }
-            .start:hover {
-                transform: translateY(-1px);
-            }
-            .start:disabled {
-                opacity: 0.5;
-                cursor: not-allowed;
-                transform: none;
-            }
-            .results {
-                display: grid;
-                grid-template-columns: repeat(3, 1fr);
-                gap: 12px;
-                margin-top: 8px;
-            }
-            .metric {
-                background: var(--panel2);
-                padding: 14px;
-                border-radius: 8px;
-                text-align: center;
-            }
-            .metric .label {
-                font-size: 12px;
-                text-transform: uppercase;
-                letter-spacing: 1px;
-                color: var(--muted);
-                margin-bottom: 6px;
-            }
-            .metric .val {
-                font-size: 22px;
-                font-weight: 700;
-                font-variant-numeric: tabular-nums;
-            }
-            .metric .unit {
-                font-size: 13px;
-                color: var(--muted);
-                margin-left: 3px;
-            }
-            .progress {
-                background: var(--panel2);
-                height: 10px;
-                border-radius: 10px;
-                overflow: hidden;
-                margin: 14px 0 6px;
-            }
-            .progress > div {
-                height: 100%;
-                width: 0%;
-                background: linear-gradient(
-                    90deg,
-                    var(--accent),
-                    var(--accent2)
-                );
-                transition: width 0.1s linear;
-            }
-            .status {
-                font-size: 13px;
-                color: var(--muted);
-                min-height: 18px;
-            }
-            .status.err {
-                color: var(--bad);
-            }
-            .chart-wrap {
-                position: relative;
-                width: 100%;
-                background: var(--panel2);
-                border-radius: 8px;
-                padding: 8px;
-            }
-            canvas#chart {
-                width: 100%;
-                height: 260px;
-                display: block;
-            }
-            .legend {
-                display: flex;
-                gap: 16px;
-                justify-content: flex-end;
-                font-size: 12px;
-                color: var(--muted);
-                margin-top: 6px;
-            }
-            .legend .dot {
-                display: inline-block;
-                width: 10px;
-                height: 10px;
-                border-radius: 50%;
-                margin-right: 6px;
-                vertical-align: middle;
-            }
-            table.history {
-                width: 100%;
-                border-collapse: collapse;
-                font-size: 13px;
-            }
-            table.history th,
-            table.history td {
-                padding: 8px 10px;
-                text-align: left;
-                border-bottom: 1px solid var(--panel2);
-                white-space: nowrap;
-            }
-            table.history th {
-                color: var(--muted);
-                text-transform: uppercase;
-                letter-spacing: 1px;
-                font-size: 11px;
-                font-weight: 600;
-            }
-            table.history td.num {
-                font-variant-numeric: tabular-nums;
-                text-align: right;
-            }
-            table.history tr:last-child td {
-                border-bottom: none;
-            }
-            table.history tr.empty td {
-                text-align: center;
-                color: var(--muted);
-                padding: 16px;
-            }
-            .table-scroll {
-                overflow-x: auto;
-            }
-            .footer {
-                text-align: center;
-                color: var(--muted);
-                font-size: 12px;
-                margin-top: 24px;
-            }
-            code {
-                background: var(--panel2);
-                padding: 2px 6px;
-                border-radius: 4px;
-                font-size: 12px;
-            }
-            @media (max-width: 560px) {
-                .results {
-                    grid-template-columns: 1fr;
-                }
-                h1 {
-                    font-size: 22px;
-                }
-            }
-        </style>
-    </head>
-    <body>
-        <div class="wrap">
-            <h1>HA LAN Speedtest</h1>
-            <p class="sub">
-                Measurement from the client's browser to this web server. Select
-                a data size and start the test.
-            </p>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>HA LAN Speedtest</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel2: #334155;
+    --fg: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #ffa652;
+    --accent2: #ffa652;
+    --dl: #4ade80;
+    --ul: #f472b6;
+    --bad: #f87171;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--fg); min-height: 100vh;
+  }
+  body { display: flex; justify-content: center; padding: 32px 16px; }
+  .wrap { max-width: 960px; width: 100%; }
+  h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: 0.5px; }
+  h2 { margin: 0 0 12px; font-size: 13px; color: var(--muted); font-weight: 600;
+       text-transform: uppercase; letter-spacing: 1.5px; }
+  .sub { margin: 0 0 24px; color: var(--muted); font-size: 14px; }
+  .card { background: var(--panel); border-radius: 12px; padding: 20px;
+          margin-bottom: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.25); }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .sizes { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .size-btn { background: var(--panel2); border: 2px solid transparent; color: var(--fg);
+              padding: 10px 18px; border-radius: 8px; font-size: 15px; cursor: pointer;
+              transition: all 0.15s; }
+  .size-btn:hover { background: #475569; }
+  .size-btn.active { border-color: var(--accent); background: rgba(56,189,248,0.15); }
+  .start { flex: 1; background: linear-gradient(135deg, var(--accent), var(--accent2));
+           color: #0f172a; border: none; padding: 14px 20px; border-radius: 10px;
+           font-size: 16px; font-weight: 700; cursor: pointer;
+           transition: transform 0.1s, opacity 0.2s; }
+  .start:hover { transform: translateY(-1px); }
+  .start:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  .results { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 8px; }
+  .metric { background: var(--panel2); padding: 14px; border-radius: 8px; text-align: center; }
+  .metric .label { font-size: 12px; text-transform: uppercase; letter-spacing: 1px;
+                   color: var(--muted); margin-bottom: 6px; }
+  .metric .val { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .metric .unit { font-size: 13px; color: var(--muted); margin-left: 3px; }
+  .progress { background: var(--panel2); height: 10px; border-radius: 10px; overflow: hidden;
+              margin: 14px 0 6px; }
+  .progress > div { height: 100%; width: 0%;
+                    background: linear-gradient(90deg, var(--accent), var(--accent2));
+                    transition: width 0.1s linear; }
+  .status { font-size: 13px; color: var(--muted); min-height: 18px; }
+  .status.err { color: var(--bad); }
+  .chart-wrap { position: relative; width: 100%; background: var(--panel2);
+                border-radius: 8px; padding: 8px; }
+  canvas#chart { width: 100%; height: 260px; display: block; }
+  .legend { display: flex; gap: 16px; justify-content: flex-end;
+            font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+                 margin-right: 6px; vertical-align: middle; }
+  table.history { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.history th, table.history td { padding: 8px 10px; text-align: left;
+                                       border-bottom: 1px solid var(--panel2); white-space: nowrap; }
+  table.history th { color: var(--muted); text-transform: uppercase; letter-spacing: 1px;
+                     font-size: 11px; font-weight: 600; user-select: none; }
+  table.history th[data-key] { cursor: pointer; }
+  table.history th[data-key]:hover { color: var(--fg); }
+  table.history th .arrow { display: inline-block; width: 10px; margin-left: 4px;
+                            opacity: 0.4; }
+  table.history th.sorted { color: var(--fg); }
+  table.history th.sorted .arrow { opacity: 1; color: var(--accent); }
+  table.history td.num { font-variant-numeric: tabular-nums; text-align: right; }
+  table.history tr:last-child td { border-bottom: none; }
+  table.history tr.empty td { text-align: center; color: var(--muted); padding: 16px; }
+  .table-scroll { overflow-x: auto; }
+  .footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 24px; }
+  .topbar { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+  .logout-btn { background: transparent; color: var(--muted); border: 1px solid var(--panel2);
+                padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer;
+                font-family: inherit; }
+  .logout-btn:hover { color: var(--fg); border-color: #475569; background: var(--panel2); }
+  code { background: var(--panel2); padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+  @media (max-width: 560px) { .results { grid-template-columns: 1fr; } h1 { font-size: 22px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <form method="POST" action="/logout" style="display:inline;">
+      <button type="submit" class="logout-btn">Logout</button>
+    </form>
+  </div>
+  <h1>HA LAN Speedtest</h1>
+  <p class="sub">Measurement from the client's browser to this web server.
+     Select a data size and start the test.</p>
 
-            <div class="card">
-                <div class="sizes" id="sizes">
-                    <button class="size-btn" data-mb="100">100 MB</button>
-                    <button class="size-btn active" data-mb="250">
-                        250 MB
-                    </button>
-                    <button class="size-btn" data-mb="1024">1 GB</button>
-                </div>
-                <div class="row">
-                    <button id="start" class="start">Start test</button>
-                </div>
-                <div class="progress"><div id="bar"></div></div>
-                <div class="status" id="status">Ready.</div>
-                <div class="results">
-                    <div class="metric">
-                        <div class="label">Ping</div>
-                        <div class="val">
-                            <span id="ping">-</span><span class="unit">ms</span>
-                        </div>
-                    </div>
-                    <div class="metric">
-                        <div class="label">Download</div>
-                        <div class="val">
-                            <span id="dl">-</span
-                            ><span class="unit">Mbit/s</span>
-                        </div>
-                    </div>
-                    <div class="metric">
-                        <div class="label">Upload</div>
-                        <div class="val">
-                            <span id="ul">-</span
-                            ><span class="unit">Mbit/s</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
+  <div class="card">
+    <div class="sizes" id="sizes">
+      <button class="size-btn" data-mb="100">100 MB</button>
+      <button class="size-btn active" data-mb="250">250 MB</button>
+      <button class="size-btn" data-mb="1024">1 GB</button>
+    </div>
+    <div class="row">
+      <button id="start" class="start">Start Test</button>
+    </div>
+    <div class="progress"><div id="bar"></div></div>
+    <div class="status" id="status">Ready.</div>
+    <div class="results">
+      <div class="metric">
+        <div class="label">Ping</div>
+        <div class="val"><span id="ping">-</span><span class="unit">ms</span></div>
+      </div>
+      <div class="metric">
+        <div class="label">Download</div>
+        <div class="val"><span id="dl">-</span><span class="unit">Mbit/s</span></div>
+      </div>
+      <div class="metric">
+        <div class="label">Upload</div>
+        <div class="val"><span id="ul">-</span><span class="unit">Mbit/s</span></div>
+      </div>
+    </div>
+  </div>
 
-            <div class="card">
-                <h2>Live throughput</h2>
-                <div class="chart-wrap">
-                    <canvas id="chart" width="800" height="260"></canvas>
-                </div>
-                <div class="legend">
-                    <span
-                        ><span class="dot" style="background: var(--dl)"></span
-                        >Download</span
-                    >
-                    <span
-                        ><span class="dot" style="background: var(--ul)"></span
-                        >Upload</span
-                    >
-                </div>
-            </div>
+  <div class="card">
+    <h2>Live throughput</h2>
+    <div class="chart-wrap">
+      <canvas id="chart" width="800" height="260"></canvas>
+    </div>
+    <div class="legend">
+      <span><span class="dot" style="background: var(--dl)"></span>Download</span>
+      <span><span class="dot" style="background: var(--ul)"></span>Upload</span>
+    </div>
+  </div>
 
-            <div class="card">
-                <h2>Last 10 tests</h2>
-                <div class="table-scroll">
-                    <table class="history" id="history">
-                        <thead>
-                            <tr>
-                                <th>Date</th>
-                                <th>Time</th>
-                                <th>Source IP</th>
-                                <th>Size</th>
-                                <th class="num">Ping (ms)</th>
-                                <th class="num">Down (Mbit/s)</th>
-                                <th class="num">Up (Mbit/s)</th>
-                            </tr>
-                        </thead>
-                        <tbody id="history-body">
-                            <tr class="empty">
-                                <td colspan="7">No tests recorded yet.</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+  <div class="card">
+    <h2>Last 10 tests</h2>
+    <div class="table-scroll">
+      <table class="history" id="history">
+        <thead>
+          <tr id="history-head">
+            <th data-key="ts" data-type="time">Date<span class="arrow"></span></th>
+            <th data-key="ts" data-type="time">Time<span class="arrow"></span></th>
+            <th data-key="ip" data-type="ip">Source IP<span class="arrow"></span></th>
+            <th data-key="hostname" data-type="str">Hostname<span class="arrow"></span></th>
+            <th data-key="size_mb" data-type="num">Size<span class="arrow"></span></th>
+            <th class="num" data-key="ping_ms" data-type="num">Ping (ms)<span class="arrow"></span></th>
+            <th class="num" data-key="download_mbps" data-type="num">Down (Mbit/s)<span class="arrow"></span></th>
+            <th class="num" data-key="upload_mbps" data-type="num">Up (Mbit/s)<span class="arrow"></span></th>
+          </tr>
+        </thead>
+        <tbody id="history-body">
+          <tr class="empty"><td colspan="8">No tests recorded yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
 
-            <div class="footer">
-                HA Speedtest v4 &middot; Python Standard Library
-            </div>
-        </div>
-        <script>
-            (function () {
-                "use strict";
-                let selectedMB = 250;
+  <div class="footer">HA Speedtest &middot; Python Standard Library</div>
+</div>
+<script>
+(function () {
+  "use strict";
+  let selectedMB = 250;
 
-                // Separate sample arrays per phase. Both use a phase-local time origin
-                // so they start at t=0 and overlay each other on the shared X-axis.
-                let dlSamples = []; // [{t, mbps}]
-                let ulSamples = []; // [{t, mbps}]
-                let phaseT0 = 0; // performance.now() at start of current phase
-                let chartPhase = "idle";
-                let dlMaxT = 0;
-                let ulMaxT = 0;
+  // Chart state
+  let dlSamples = [];
+  let ulSamples = [];
+  let phaseT0 = 0;
+  let chartPhase = "idle";
+  let dlMaxT = 0;
+  let ulMaxT = 0;
 
-                const sizesEl = document.getElementById("sizes");
-                const startBtn = document.getElementById("start");
-                const bar = document.getElementById("bar");
-                const statusEl = document.getElementById("status");
-                const pingEl = document.getElementById("ping");
-                const dlEl = document.getElementById("dl");
-                const ulEl = document.getElementById("ul");
-                const canvas = document.getElementById("chart");
-                const ctx = canvas.getContext("2d");
-                const tbody = document.getElementById("history-body");
+  // History + sort state
+  let lastItems = [];
+  let sortKey = "ts";
+  let sortDir = "desc";   // "asc" | "desc"
 
-                function fmtMbps(bytes, seconds) {
-                    if (seconds <= 0) return "-";
-                    const mbps = (bytes * 8) / seconds / 1000000;
-                    return mbps.toFixed(mbps >= 100 ? 0 : mbps >= 10 ? 1 : 2);
-                }
-                function setStatus(msg, isErr) {
-                    statusEl.textContent = msg;
-                    statusEl.classList.toggle("err", !!isErr);
-                }
-                function setProgress(p) {
-                    bar.style.width = Math.max(0, Math.min(100, p)) + "%";
-                }
-                function resetMetrics() {
-                    pingEl.textContent = "-";
-                    dlEl.textContent = "-";
-                    ulEl.textContent = "-";
-                    setProgress(0);
-                }
-                function nfmt(v, digits) {
-                    if (v === null || v === undefined || isNaN(v)) return "-";
-                    return Number(v).toFixed(digits);
-                }
+  const sizesEl  = document.getElementById("sizes");
+  const startBtn = document.getElementById("start");
+  const bar      = document.getElementById("bar");
+  const statusEl = document.getElementById("status");
+  const pingEl   = document.getElementById("ping");
+  const dlEl     = document.getElementById("dl");
+  const ulEl     = document.getElementById("ul");
+  const canvas   = document.getElementById("chart");
+  const ctx      = canvas.getContext("2d");
+  const tbody    = document.getElementById("history-body");
+  const headRow  = document.getElementById("history-head");
 
-                sizesEl.addEventListener("click", function (e) {
-                    const btn = e.target.closest(".size-btn");
-                    if (!btn) return;
-                    document
-                        .querySelectorAll(".size-btn")
-                        .forEach((b) => b.classList.remove("active"));
-                    btn.classList.add("active");
-                    selectedMB = parseInt(btn.dataset.mb, 10);
-                });
+  function fmtMbps(bytes, seconds) {
+    if (seconds <= 0) return "-";
+    const mbps = (bytes * 8) / seconds / 1000000;
+    return mbps.toFixed(mbps >= 100 ? 0 : mbps >= 10 ? 1 : 2);
+  }
+  function setStatus(msg, isErr) {
+    statusEl.textContent = msg;
+    statusEl.classList.toggle("err", !!isErr);
+  }
+  function setProgress(p) { bar.style.width = Math.max(0, Math.min(100, p)) + "%"; }
+  function resetMetrics() {
+    pingEl.textContent = "-"; dlEl.textContent = "-"; ulEl.textContent = "-"; setProgress(0);
+  }
+  function nfmt(v, digits) {
+    if (v === null || v === undefined || isNaN(v)) return "-";
+    return Number(v).toFixed(digits);
+  }
 
-                function resetChart() {
-                    dlSamples = [];
-                    ulSamples = [];
-                    phaseT0 = 0;
-                    dlMaxT = 0;
-                    ulMaxT = 0;
-                    chartPhase = "idle";
-                    drawChart();
-                }
-                function startPhase(name) {
-                    chartPhase = name;
-                    phaseT0 = 0; // set to performance.now() on first sample
-                }
-                function addSample(mbps) {
-                    const now = performance.now();
-                    if (phaseT0 === 0) phaseT0 = now;
-                    const t = (now - phaseT0) / 1000;
-                    if (chartPhase === "dl") {
-                        dlSamples.push({ t: t, mbps: mbps });
-                        if (t > dlMaxT) dlMaxT = t;
-                    } else if (chartPhase === "ul") {
-                        ulSamples.push({ t: t, mbps: mbps });
-                        if (t > ulMaxT) ulMaxT = t;
-                    }
-                    drawChart();
-                }
-                function niceCeil(v) {
-                    if (v <= 0) return 10;
-                    const exp = Math.floor(Math.log10(v));
-                    const base = Math.pow(10, exp);
-                    const norm = v / base;
-                    let f;
-                    if (norm <= 1) f = 1;
-                    else if (norm <= 2) f = 2;
-                    else if (norm <= 5) f = 5;
-                    else f = 10;
-                    return f * base;
-                }
-                function drawChart() {
-                    const dpr = window.devicePixelRatio || 1;
-                    const cssW = canvas.clientWidth || 800;
-                    const cssH = canvas.clientHeight || 260;
-                    if (
-                        canvas.width !== cssW * dpr ||
-                        canvas.height !== cssH * dpr
-                    ) {
-                        canvas.width = cssW * dpr;
-                        canvas.height = cssH * dpr;
-                    }
-                    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-                    ctx.clearRect(0, 0, cssW, cssH);
-                    const padL = 48,
-                        padR = 12,
-                        padT = 10,
-                        padB = 26;
-                    const plotW = cssW - padL - padR;
-                    const plotH = cssH - padT - padB;
+  sizesEl.addEventListener("click", function (e) {
+    const btn = e.target.closest(".size-btn");
+    if (!btn) return;
+    document.querySelectorAll(".size-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    selectedMB = parseInt(btn.dataset.mb, 10);
+  });
 
-                    let maxY = 10;
-                    for (const p of dlSamples) {
-                        if (p.mbps > maxY) maxY = p.mbps;
-                    }
-                    for (const p of ulSamples) {
-                        if (p.mbps > maxY) maxY = p.mbps;
-                    }
-                    maxY = niceCeil(maxY);
-                    // Both phases share the same X-axis, each starting at 0 s.
-                    const maxX = Math.max(5, dlMaxT, ulMaxT, 0.001);
+  // ---------- Chart ----------
+  function resetChart() {
+    dlSamples = []; ulSamples = [];
+    phaseT0 = 0; dlMaxT = 0; ulMaxT = 0;
+    chartPhase = "idle";
+    drawChart();
+  }
+  function startPhase(name) { chartPhase = name; phaseT0 = 0; }
+  function addSample(mbps) {
+    const now = performance.now();
+    if (phaseT0 === 0) phaseT0 = now;
+    const t = (now - phaseT0) / 1000;
+    if (chartPhase === "dl") {
+      dlSamples.push({ t: t, mbps: mbps });
+      if (t > dlMaxT) dlMaxT = t;
+    } else if (chartPhase === "ul") {
+      ulSamples.push({ t: t, mbps: mbps });
+      if (t > ulMaxT) ulMaxT = t;
+    }
+    drawChart();
+  }
+  function niceCeil(v) {
+    if (v <= 0) return 10;
+    const exp = Math.floor(Math.log10(v));
+    const base = Math.pow(10, exp);
+    const norm = v / base;
+    let f;
+    if (norm <= 1) f = 1;
+    else if (norm <= 2) f = 2;
+    else if (norm <= 5) f = 5;
+    else f = 10;
+    return f * base;
+  }
+  function drawChart() {
+    const dpr = window.devicePixelRatio || 1;
+    const cssW = canvas.clientWidth || 800;
+    const cssH = canvas.clientHeight || 260;
+    if (canvas.width !== cssW * dpr || canvas.height !== cssH * dpr) {
+      canvas.width = cssW * dpr; canvas.height = cssH * dpr;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssW, cssH);
+    const padL = 48, padR = 12, padT = 10, padB = 26;
+    const plotW = cssW - padL - padR;
+    const plotH = cssH - padT - padB;
 
-                    ctx.strokeStyle = "#475569";
-                    ctx.fillStyle = "#94a3b8";
-                    ctx.font = "11px -apple-system, Segoe UI, sans-serif";
-                    ctx.lineWidth = 1;
-                    const yTicks = 4;
-                    for (let i = 0; i <= yTicks; i++) {
-                        const y = padT + (plotH * i) / yTicks;
-                        const v = maxY * (1 - i / yTicks);
-                        ctx.beginPath();
-                        ctx.moveTo(padL, y);
-                        ctx.lineTo(padL + plotW, y);
-                        ctx.globalAlpha = 0.25;
-                        ctx.stroke();
-                        ctx.globalAlpha = 1;
-                        ctx.textAlign = "right";
-                        ctx.textBaseline = "middle";
-                        ctx.fillText(v.toFixed(v >= 100 ? 0 : 1), padL - 6, y);
-                    }
-                    const xTicks = 5;
-                    for (let i = 0; i <= xTicks; i++) {
-                        const x = padL + (plotW * i) / xTicks;
-                        const v = (maxX * i) / xTicks;
-                        ctx.textAlign = "center";
-                        ctx.textBaseline = "top";
-                        ctx.fillText(
-                            v.toFixed(v >= 10 ? 0 : 1) + "s",
-                            x,
-                            padT + plotH + 6,
-                        );
-                    }
-                    ctx.save();
-                    ctx.translate(12, padT + plotH / 2);
-                    ctx.rotate(-Math.PI / 2);
-                    ctx.textAlign = "center";
-                    ctx.fillText("Mbit/s", 0, 0);
-                    ctx.restore();
+    let maxY = 10;
+    for (const p of dlSamples) { if (p.mbps > maxY) maxY = p.mbps; }
+    for (const p of ulSamples) { if (p.mbps > maxY) maxY = p.mbps; }
+    maxY = niceCeil(maxY);
+    const maxX = Math.max(5, dlMaxT, ulMaxT, 0.001);
 
-                    function plotLine(samples, color) {
-                        if (!samples.length) return;
-                        ctx.strokeStyle = color;
-                        ctx.lineWidth = 2;
-                        ctx.beginPath();
-                        for (let i = 0; i < samples.length; i++) {
-                            const p = samples[i];
-                            const x = padL + (p.t / maxX) * plotW;
-                            const y = padT + plotH - (p.mbps / maxY) * plotH;
-                            if (i === 0) ctx.moveTo(x, y);
-                            else ctx.lineTo(x, y);
-                        }
-                        ctx.stroke();
-                    }
-                    plotLine(dlSamples, "#4ade80");
-                    plotLine(ulSamples, "#f472b6");
-                }
-                window.addEventListener("resize", drawChart);
+    ctx.strokeStyle = "#475569";
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "11px -apple-system, Segoe UI, sans-serif";
+    ctx.lineWidth = 1;
+    const yTicks = 4;
+    for (let i = 0; i <= yTicks; i++) {
+      const y = padT + (plotH * i) / yTicks;
+      const v = maxY * (1 - i / yTicks);
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y);
+      ctx.globalAlpha = 0.25; ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      ctx.fillText(v.toFixed(v >= 100 ? 0 : 1), padL - 6, y);
+    }
+    const xTicks = 5;
+    for (let i = 0; i <= xTicks; i++) {
+      const x = padL + (plotW * i) / xTicks;
+      const v = (maxX * i) / xTicks;
+      ctx.textAlign = "center"; ctx.textBaseline = "top";
+      ctx.fillText(v.toFixed(v >= 10 ? 0 : 1) + "s", x, padT + plotH + 6);
+    }
+    ctx.save();
+    ctx.translate(12, padT + plotH / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = "center";
+    ctx.fillText("Mbit/s", 0, 0);
+    ctx.restore();
 
-                async function measurePing() {
-                    const samples = [];
-                    try {
-                        await fetch("./ping", { cache: "no-store" });
-                    } catch (_) {}
-                    for (let i = 0; i < 6; i++) {
-                        const t0 = performance.now();
-                        try {
-                            const r = await fetch("./ping?_=" + Math.random(), {
-                                cache: "no-store",
-                            });
-                            await r.text();
-                        } catch (_) {
-                            continue;
-                        }
-                        samples.push(performance.now() - t0);
-                    }
-                    if (!samples.length) return null;
-                    samples.sort((a, b) => a - b);
-                    const mid = Math.floor(samples.length / 2);
-                    return samples.length % 2
-                        ? samples[mid]
-                        : (samples[mid - 1] + samples[mid]) / 2;
-                }
+    function plotLine(samples, color) {
+      if (!samples.length) return;
+      ctx.strokeStyle = color; ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < samples.length; i++) {
+        const p = samples[i];
+        const x = padL + (p.t / maxX) * plotW;
+        const y = padT + plotH - (p.mbps / maxY) * plotH;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    plotLine(dlSamples, "#4ade80");
+    plotLine(ulSamples, "#f472b6");
+  }
+  window.addEventListener("resize", drawChart);
 
-                async function measureDownload(bytes) {
-                    startPhase("dl");
-                    const url =
-                        "./download?size=" + bytes + "&_=" + Math.random();
-                    const t0 = performance.now();
-                    const resp = await fetch(url, { cache: "no-store" });
-                    if (!resp.ok)
-                        throw new Error("Download failed: HTTP " + resp.status);
-                    if (!resp.body) {
-                        const buf = await resp.arrayBuffer();
-                        setProgress(50);
-                        return {
-                            bytes: buf.byteLength,
-                            seconds: (performance.now() - t0) / 1000,
-                        };
-                    }
-                    const reader = resp.body.getReader();
-                    let received = 0;
-                    let windowBytes = 0;
-                    let windowStart = performance.now();
-                    while (true) {
-                        const { done, value } = await reader.read();
-                        if (done) break;
-                        received += value.byteLength;
-                        windowBytes += value.byteLength;
-                        const now = performance.now();
-                        const dt = (now - windowStart) / 1000;
-                        if (dt >= 0.25) {
-                            addSample((windowBytes * 8) / dt / 1000000);
-                            windowBytes = 0;
-                            windowStart = now;
-                        }
-                        setProgress((received / bytes) * 50);
-                    }
-                    const finalDt = (performance.now() - windowStart) / 1000;
-                    if (windowBytes > 0 && finalDt > 0.01) {
-                        addSample((windowBytes * 8) / finalDt / 1000000);
-                    }
-                    return {
-                        bytes: received,
-                        seconds: (performance.now() - t0) / 1000,
-                    };
-                }
+  // ---------- Measurements ----------
+  async function measurePing() {
+    const samples = [];
+    try { await fetch("/ping", { cache: "no-store" }); } catch (_) {}
+    for (let i = 0; i < 6; i++) {
+      const t0 = performance.now();
+      try {
+        const r = await fetch("/ping?_=" + Math.random(), { cache: "no-store" });
+        await r.text();
+      } catch (_) { continue; }
+      samples.push(performance.now() - t0);
+    }
+    if (!samples.length) return null;
+    samples.sort((a, b) => a - b);
+    const mid = Math.floor(samples.length / 2);
+    return samples.length % 2 ? samples[mid] : (samples[mid - 1] + samples[mid]) / 2;
+  }
 
-                function measureUpload(bytes) {
-                    startPhase("ul");
-                    return new Promise(function (resolve, reject) {
-                        const blockSize = 4 * 1024 * 1024;
-                        const block = new Uint8Array(blockSize);
-                        const RNG_MAX = 65536;
-                        for (let off = 0; off < blockSize; off += RNG_MAX) {
-                            const len = Math.min(RNG_MAX, blockSize - off);
-                            crypto.getRandomValues(
-                                block.subarray(off, off + len),
-                            );
-                        }
-                        const parts = [];
-                        let remaining = bytes;
-                        while (remaining > 0) {
-                            if (remaining >= blockSize) {
-                                parts.push(block);
-                                remaining -= blockSize;
-                            } else {
-                                parts.push(block.subarray(0, remaining));
-                                remaining = 0;
-                            }
-                        }
-                        const blob = new Blob(parts, {
-                            type: "application/octet-stream",
-                        });
+  async function measureDownload(bytes) {
+    startPhase("dl");
+    const url = "/download?size=" + bytes + "&_=" + Math.random();
+    const t0 = performance.now();
+    const resp = await fetch(url, { cache: "no-store" });
+    if (!resp.ok) throw new Error("Download failed: HTTP " + resp.status);
+    if (!resp.body) {
+      const buf = await resp.arrayBuffer();
+      setProgress(50);
+      return { bytes: buf.byteLength, seconds: (performance.now() - t0) / 1000 };
+    }
+    const reader = resp.body.getReader();
+    let received = 0, windowBytes = 0;
+    let windowStart = performance.now();
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      received += value.byteLength;
+      windowBytes += value.byteLength;
+      const now = performance.now();
+      const dt = (now - windowStart) / 1000;
+      if (dt >= 0.25) {
+        addSample((windowBytes * 8) / dt / 1000000);
+        windowBytes = 0; windowStart = now;
+      }
+      setProgress((received / bytes) * 50);
+    }
+    const finalDt = (performance.now() - windowStart) / 1000;
+    if (windowBytes > 0 && finalDt > 0.01) {
+      addSample((windowBytes * 8) / finalDt / 1000000);
+    }
+    return { bytes: received, seconds: (performance.now() - t0) / 1000 };
+  }
 
-                        const xhr = new XMLHttpRequest();
-                        xhr.open("POST", "./upload");
-                        xhr.setRequestHeader(
-                            "Content-Type",
-                            "application/octet-stream",
-                        );
-                        const t0 = performance.now();
-                        let lastLoaded = 0;
-                        let lastTime = t0;
-                        xhr.upload.onprogress = function (e) {
-                            if (e.lengthComputable) {
-                                const now = performance.now();
-                                const dt = (now - lastTime) / 1000;
-                                if (dt >= 0.25) {
-                                    const db = e.loaded - lastLoaded;
-                                    if (db > 0)
-                                        addSample((db * 8) / dt / 1000000);
-                                    lastLoaded = e.loaded;
-                                    lastTime = now;
-                                }
-                                setProgress(50 + (e.loaded / e.total) * 50);
-                            }
-                        };
-                        xhr.onload = function () {
-                            const t1 = performance.now();
-                            const dt = (t1 - lastTime) / 1000;
-                            if (dt > 0.01 && blob.size > lastLoaded) {
-                                addSample(
-                                    ((blob.size - lastLoaded) * 8) /
-                                        dt /
-                                        1000000,
-                                );
-                            }
-                            if (xhr.status >= 200 && xhr.status < 300) {
-                                resolve({
-                                    bytes: blob.size,
-                                    seconds: (t1 - t0) / 1000,
-                                });
-                            } else {
-                                reject(
-                                    new Error(
-                                        "Upload failed: HTTP " + xhr.status,
-                                    ),
-                                );
-                            }
-                        };
-                        xhr.onerror = function () {
-                            reject(new Error("Network error during upload"));
-                        };
-                        xhr.onabort = function () {
-                            reject(new Error("Upload aborted"));
-                        };
-                        xhr.send(blob);
-                    });
-                }
+  function measureUpload(bytes) {
+    startPhase("ul");
+    return new Promise(function (resolve, reject) {
+      const blockSize = 4 * 1024 * 1024;
+      const block = new Uint8Array(blockSize);
+      const RNG_MAX = 65536;
+      for (let off = 0; off < blockSize; off += RNG_MAX) {
+        const len = Math.min(RNG_MAX, blockSize - off);
+        crypto.getRandomValues(block.subarray(off, off + len));
+      }
+      const parts = [];
+      let remaining = bytes;
+      while (remaining > 0) {
+        if (remaining >= blockSize) { parts.push(block); remaining -= blockSize; }
+        else { parts.push(block.subarray(0, remaining)); remaining = 0; }
+      }
+      const blob = new Blob(parts, { type: "application/octet-stream" });
 
-                function escapeHtml(s) {
-                    return String(s).replace(/[&<>"']/g, function (c) {
-                        return {
-                            "&": "&amp;",
-                            "<": "&lt;",
-                            ">": "&gt;",
-                            '"': "&quot;",
-                            "'": "&#39;",
-                        }[c];
-                    });
-                }
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", "/upload");
+      xhr.setRequestHeader("Content-Type", "application/octet-stream");
+      const t0 = performance.now();
+      let lastLoaded = 0;
+      let lastTime = t0;
+      xhr.upload.onprogress = function (e) {
+        if (e.lengthComputable) {
+          const now = performance.now();
+          const dt = (now - lastTime) / 1000;
+          if (dt >= 0.25) {
+            const db = e.loaded - lastLoaded;
+            if (db > 0) addSample((db * 8) / dt / 1000000);
+            lastLoaded = e.loaded; lastTime = now;
+          }
+          setProgress(50 + (e.loaded / e.total) * 50);
+        }
+      };
+      xhr.onload = function () {
+        const t1 = performance.now();
+        const dt = (t1 - lastTime) / 1000;
+        if (dt > 0.01 && blob.size > lastLoaded) {
+          addSample(((blob.size - lastLoaded) * 8) / dt / 1000000);
+        }
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve({ bytes: blob.size, seconds: (t1 - t0) / 1000 });
+        } else if (xhr.status === 401) {
+          window.location.href = "/login";
+        } else {
+          reject(new Error("Upload failed: HTTP " + xhr.status));
+        }
+      };
+      xhr.onerror = function () { reject(new Error("Network error during upload")); };
+      xhr.onabort = function () { reject(new Error("Upload aborted")); };
+      xhr.send(blob);
+    });
+  }
 
-                async function loadHistory() {
-                    try {
-                        const resp = await fetch(
-                            "./history?_=" + Math.random(),
-                            { cache: "no-store" },
-                        );
-                        if (!resp.ok) return;
-                        const data = await resp.json();
-                        renderHistory(data.items || []);
-                    } catch (e) {
-                        console.warn("Failed to load history", e);
-                    }
-                }
-                function renderHistory(items) {
-                    if (!items.length) {
-                        tbody.innerHTML =
-                            '<tr class="empty"><td colspan="7">No tests recorded yet.</td></tr>';
-                        return;
-                    }
-                    const rows = items.map(function (it) {
-                        const d = it.ts ? new Date(it.ts) : null;
-                        const date = d ? d.toLocaleDateString() : "-";
-                        const time = d ? d.toLocaleTimeString() : "-";
-                        const size = it.size_mb
-                            ? it.size_mb >= 1024
-                                ? it.size_mb / 1024 + " GB"
-                                : it.size_mb + " MB"
-                            : "-";
-                        return (
-                            "<tr>" +
-                            "<td>" +
-                            escapeHtml(date) +
-                            "</td>" +
-                            "<td>" +
-                            escapeHtml(time) +
-                            "</td>" +
-                            "<td>" +
-                            escapeHtml(it.ip || "-") +
-                            "</td>" +
-                            "<td>" +
-                            escapeHtml(size) +
-                            "</td>" +
-                            '<td class="num">' +
-                            nfmt(it.ping_ms, 1) +
-                            "</td>" +
-                            '<td class="num">' +
-                            nfmt(it.download_mbps, 2) +
-                            "</td>" +
-                            '<td class="num">' +
-                            nfmt(it.upload_mbps, 2) +
-                            "</td>" +
-                            "</tr>"
-                        );
-                    });
-                    tbody.innerHTML = rows.join("");
-                }
-                async function saveResult(entry) {
-                    try {
-                        await fetch("./history", {
-                            method: "POST",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify(entry),
-                        });
-                    } catch (e) {
-                        console.warn("Failed to save history", e);
-                    }
-                }
+  // ---------- History (with sorting) ----------
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c];
+    });
+  }
 
-                async function runTest() {
-                    startBtn.disabled = true;
-                    resetMetrics();
-                    resetChart();
-                    const bytes = selectedMB * 1024 * 1024;
-                    const humanSize =
-                        selectedMB >= 1024
-                            ? selectedMB / 1024 + " GB"
-                            : selectedMB + " MB";
-                    let pingMs = null,
-                        dlMbps = null,
-                        ulMbps = null;
-                    try {
-                        setStatus("Measuring ping ...");
-                        pingMs = await measurePing();
-                        if (pingMs !== null)
-                            pingEl.textContent = pingMs.toFixed(1);
+  function ipToTuple(ip) {
+    if (!ip) return [0, 0, 0, 0];
+    const m = String(ip).split(".").map(p => parseInt(p, 10));
+    if (m.length !== 4 || m.some(isNaN)) return [0, 0, 0, 0];
+    return m;
+  }
+  function cmpIp(a, b) {
+    const A = ipToTuple(a), B = ipToTuple(b);
+    for (let i = 0; i < 4; i++) {
+      if (A[i] !== B[i]) return A[i] - B[i];
+    }
+    return 0;
+  }
 
-                        setStatus(
-                            "Download (" + humanSize + ") in progress ...",
-                        );
-                        const dl = await measureDownload(bytes);
-                        dlMbps = (dl.bytes * 8) / dl.seconds / 1000000;
-                        dlEl.textContent = fmtMbps(dl.bytes, dl.seconds);
+  function sortItems(items) {
+    const head = headRow.querySelector('th[data-key="' + sortKey + '"]');
+    const type = head ? (head.dataset.type || "str") : "str";
+    const dir = sortDir === "asc" ? 1 : -1;
+    const out = items.slice();
+    out.sort(function (a, b) {
+      const av = a[sortKey];
+      const bv = b[sortKey];
+      // null/undefined sort last regardless of direction
+      const aNull = (av === null || av === undefined || av === "");
+      const bNull = (bv === null || bv === undefined || bv === "");
+      if (aNull && bNull) return 0;
+      if (aNull) return 1;
+      if (bNull) return -1;
+      if (type === "num" || type === "time") {
+        const an = type === "time" ? Date.parse(av) : Number(av);
+        const bn = type === "time" ? Date.parse(bv) : Number(bv);
+        return (an - bn) * dir;
+      }
+      if (type === "ip") {
+        return cmpIp(av, bv) * dir;
+      }
+      // string
+      return String(av).toLowerCase().localeCompare(String(bv).toLowerCase()) * dir;
+    });
+    return out;
+  }
 
-                        setStatus("Upload (" + humanSize + ") in progress ...");
-                        const ul = await measureUpload(bytes);
-                        ulMbps = (ul.bytes * 8) / ul.seconds / 1000000;
-                        ulEl.textContent = fmtMbps(ul.bytes, ul.seconds);
+  function updateHeaderIndicators() {
+    headRow.querySelectorAll("th").forEach(function (th) {
+      th.classList.remove("sorted");
+      const arrow = th.querySelector(".arrow");
+      if (arrow) arrow.textContent = "";
+    });
+    const active = headRow.querySelector('th[data-key="' + sortKey + '"]');
+    if (active) {
+      active.classList.add("sorted");
+      const arrow = active.querySelector(".arrow");
+      if (arrow) arrow.textContent = sortDir === "asc" ? "▲" : "▼";
+    }
+  }
 
-                        setProgress(100);
-                        setStatus("Done.");
+  headRow.addEventListener("click", function (e) {
+    const th = e.target.closest("th[data-key]");
+    if (!th) return;
+    const key = th.dataset.key;
+    if (key === sortKey) {
+      sortDir = (sortDir === "asc") ? "desc" : "asc";
+    } else {
+      sortKey = key;
+      // Sensible defaults: numeric/time desc, text asc
+      sortDir = (th.dataset.type === "num" || th.dataset.type === "time") ? "desc" : "asc";
+    }
+    renderHistory();
+  });
 
-                        await saveResult({
-                            size_mb: selectedMB,
-                            ping_ms: pingMs,
-                            download_mbps: dlMbps,
-                            upload_mbps: ulMbps,
-                        });
-                        await loadHistory();
-                    } catch (err) {
-                        console.error(err);
-                        setStatus(err.message || String(err), true);
-                    } finally {
-                        chartPhase = "idle";
-                        startBtn.disabled = false;
-                    }
-                }
-                startBtn.addEventListener("click", runTest);
-                drawChart();
-                loadHistory();
-            })();
-        </script>
-    </body>
+  async function loadHistory() {
+    try {
+      const resp = await fetch("/history?_=" + Math.random(), { cache: "no-store" });
+      if (resp.status === 401) { window.location.href = "/login"; return; }
+      if (!resp.ok) return;
+      const data = await resp.json();
+      lastItems = data.items || [];
+      renderHistory();
+    } catch (e) {
+      console.warn("Failed to load history", e);
+    }
+  }
+  function renderHistory() {
+    updateHeaderIndicators();
+    const items = sortItems(lastItems);
+    if (!items.length) {
+      tbody.innerHTML = '<tr class="empty"><td colspan="8">No tests recorded yet.</td></tr>';
+      return;
+    }
+    const rows = items.map(function (it) {
+      const d = it.ts ? new Date(it.ts) : null;
+      const date = d ? d.toLocaleDateString() : "-";
+      const time = d ? d.toLocaleTimeString() : "-";
+      const size = it.size_mb
+        ? (it.size_mb >= 1024 ? (it.size_mb / 1024) + " GB" : it.size_mb + " MB")
+        : "-";
+      return "<tr>"
+        + "<td>" + escapeHtml(date) + "</td>"
+        + "<td>" + escapeHtml(time) + "</td>"
+        + "<td>" + escapeHtml(it.ip || "-") + "</td>"
+        + "<td>" + escapeHtml(it.hostname || "-") + "</td>"
+        + "<td>" + escapeHtml(size) + "</td>"
+        + '<td class="num">' + nfmt(it.ping_ms, 1) + "</td>"
+        + '<td class="num">' + nfmt(it.download_mbps, 2) + "</td>"
+        + '<td class="num">' + nfmt(it.upload_mbps, 2) + "</td>"
+        + "</tr>";
+    });
+    tbody.innerHTML = rows.join("");
+  }
+  async function saveResult(entry) {
+    try {
+      const resp = await fetch("/history", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(entry)
+      });
+      if (resp.status === 401) { window.location.href = "/login"; }
+    } catch (e) { console.warn("Failed to save history", e); }
+  }
+
+  // ---------- Orchestrator ----------
+  async function runTest() {
+    startBtn.disabled = true;
+    resetMetrics();
+    resetChart();
+    const bytes = selectedMB * 1024 * 1024;
+    const humanSize = selectedMB >= 1024 ? (selectedMB / 1024) + " GB" : selectedMB + " MB";
+    let pingMs = null, dlMbps = null, ulMbps = null;
+    try {
+      setStatus("Measuring ping ...");
+      pingMs = await measurePing();
+      if (pingMs !== null) pingEl.textContent = pingMs.toFixed(1);
+
+      setStatus("Download (" + humanSize + ") in progress ...");
+      const dl = await measureDownload(bytes);
+      dlMbps = (dl.bytes * 8) / dl.seconds / 1000000;
+      dlEl.textContent = fmtMbps(dl.bytes, dl.seconds);
+
+      setStatus("Upload (" + humanSize + ") in progress ...");
+      const ul = await measureUpload(bytes);
+      ulMbps = (ul.bytes * 8) / ul.seconds / 1000000;
+      ulEl.textContent = fmtMbps(ul.bytes, ul.seconds);
+
+      setProgress(100);
+      setStatus("Done.");
+
+      await saveResult({
+        size_mb: selectedMB, ping_ms: pingMs,
+        download_mbps: dlMbps, upload_mbps: ulMbps
+      });
+      await loadHistory();
+    } catch (err) {
+      console.error(err);
+      setStatus(err.message || String(err), true);
+    } finally {
+      chartPhase = "idle";
+      startBtn.disabled = false;
+    }
+  }
+  startBtn.addEventListener("click", runTest);
+  updateHeaderIndicators();
+  drawChart();
+  loadHistory();
+})();
+</script>
+</body>
 </html>
